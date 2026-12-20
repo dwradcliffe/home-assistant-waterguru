@@ -7,5 +7,5 @@
   "documentation": "https://github.com/dwradcliffe/home-assistant-waterguru",
   "iot_class": "cloud_polling",
   "requirements": ["boto3", "pycognito"],
-  "version": "1.0.1"
+  "version": "1.1.0b1"
 }
