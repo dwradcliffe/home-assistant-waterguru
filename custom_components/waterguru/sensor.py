@@ -19,7 +19,6 @@ from homeassistant.const import (
     UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -27,6 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from . import WaterGuruDataCoordinatorType
 from .const import DOMAIN, WaterGuruEntityAttributes
+from .entity import waterguru_device_info
 from .waterguru import WaterGuruDevice
 
 STANDARD_SENSORS: dict[str, SensorEntityDescription] = {
@@ -198,15 +198,7 @@ class WaterGuruBaseSensor(
 
         self._attr_unique_id = f"{waterguru_device.device_id}_{entity_description.key}"
         self._id = waterguru_device.device_id
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, waterguru_device.device_id)},
-            name=waterguru_device.name,
-            manufacturer="WaterGuru",
-            model=waterguru_device.product_name,
-            suggested_area="Pool",
-            serial_number=waterguru_device.serial_number,
-            sw_version=waterguru_device.firmware_version,
-        )
+        self._attr_device_info = waterguru_device_info(waterguru_device)
 
 class WaterGuruSensor(WaterGuruBaseSensor):
     """Representation of a WaterGuru sensor."""

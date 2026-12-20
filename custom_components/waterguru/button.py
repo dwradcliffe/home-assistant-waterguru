@@ -14,6 +14,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WaterGuruDataCoordinatorType
 from .const import DOMAIN
+from .entity import waterguru_device_info
 from .waterguru import WaterGuruDevice
 
 
@@ -51,7 +52,7 @@ class WaterGuruResetButton(ButtonEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device info."""
-        return DeviceInfo(identifiers={(DOMAIN, self.device.device_id)})
+        return waterguru_device_info(self.device)
 
     async def async_press(self) -> None:
         """Reset the cassette life on the WaterGuru pod."""
@@ -115,7 +116,7 @@ class WaterGuruMeasureButton(ButtonEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device info."""
-        return DeviceInfo(identifiers={(DOMAIN, self.device.device_id)})
+        return waterguru_device_info(self.device)
 
     async def async_press(self) -> None:
         """Trigger a manual measurement on the WaterGuru pod."""

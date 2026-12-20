@@ -197,3 +197,20 @@ async def test_reset_button_device_missing(
     with pytest.raises(HomeAssistantError, match="Device data not available"):
         await _press(hass, "replace_cassette")
     mock_waterguru.reset_cassette.assert_not_called()
+
+
+async def test_entity_ids_use_device_name(
+    hass: HomeAssistant,
+    enable_all_entities: None,
+    init_integration: MockConfigEntry,
+) -> None:
+    """Button and switch entity IDs use the pool name, not the account title."""
+    assert entity_id_for(hass, "button", f"{DEVICE_ID}_replace_cassette") == (
+        "button.waterguru_backyard_pool_replace_cassette"
+    )
+    assert entity_id_for(hass, "button", f"{DEVICE_ID}_manual_measurement") == (
+        "button.waterguru_backyard_pool_manual_measurement"
+    )
+    assert _override_entity_id(hass) == (
+        "switch.waterguru_backyard_pool_temporarily_allow_early_cassette_replacement"
+    )

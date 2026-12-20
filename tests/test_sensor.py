@@ -50,7 +50,6 @@ async def test_device_registry(
     assert device.model == "SENSE S2"
     assert device.serial_number == "12345"
     assert device.sw_version == "2.1.0"
-    assert device.suggested_area == "Pool"
 
 
 async def test_standard_sensors(

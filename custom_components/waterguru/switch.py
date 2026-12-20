@@ -11,6 +11,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import WaterGuruDataCoordinatorType
 from .const import DOMAIN
+from .entity import waterguru_device_info
 from .waterguru import WaterGuruDevice
 
 
@@ -48,7 +49,7 @@ class WaterGuruOverrideSwitch(SwitchEntity):
     @property
     def device_info(self) -> DeviceInfo:
         """Return device info."""
-        return DeviceInfo(identifiers={(DOMAIN, self.device.device_id)})
+        return waterguru_device_info(self.device)
 
     async def async_turn_on(self, **kwargs) -> None:
         """Turn on the override."""
