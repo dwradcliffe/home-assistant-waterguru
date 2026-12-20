@@ -42,7 +42,7 @@ def mock_aws() -> Generator[dict[str, MagicMock]]:
             }
         }
         cognito.return_value.get_user.return_value._metadata = {"username": "user-1"}
-        identity = boto3.client.return_value
+        identity = boto3.session.Session.return_value.client.return_value
         identity.get_id.return_value = {"IdentityId": "identity-1"}
         identity.get_credentials_for_identity.return_value = {
             "Credentials": {
@@ -52,6 +52,7 @@ def mock_aws() -> Generator[dict[str, MagicMock]]:
             }
         }
         yield {
+            "boto3": boto3,
             "srp": srp,
             "aws4auth": aws4auth,
             "cognito": cognito,
@@ -97,6 +98,24 @@ def test_get_skips_water_body_without_pod(
     devices = client.get()
 
     assert list(devices) == ["wb-1"]
+
+
+def test_auth_uses_private_boto3_session(
+    client: WaterGuru, mock_aws, mock_request: MagicMock
+) -> None:
+    """Authentication never touches boto3's process-wide default session."""
+    mock_request.return_value.status_code = 200
+    mock_request.return_value.json.return_value = load_dashboard()
+
+    client.get()
+
+    boto3 = mock_aws["boto3"]
+    boto3.setup_default_session.assert_not_called()
+    boto3.client.assert_not_called()
+    boto3.session.Session.assert_called_once_with(region_name="us-west-2")
+    session = boto3.session.Session.return_value
+    assert mock_aws["cognito"].call_args.kwargs["session"] is session
+    assert mock_aws["srp"].call_args.kwargs["client"] is session.client.return_value
 
 
 def test_get_auth_failure(client: WaterGuru, mock_aws, mock_request) -> None:

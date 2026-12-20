@@ -48,8 +48,11 @@ class WaterGuru:
         client_id = "7pk5du7fitqb419oabb3r92lni"
         idp_pool = "cognito-idp.us-west-2.amazonaws.com/" + pool_id
 
-        boto3.setup_default_session(region_name = region_name)
-        client = boto3.client('cognito-idp', region_name=region_name)
+        # Use a private session: boto3's default session is process-wide (shared
+        # with anything else in Home Assistant using boto3) and creating clients
+        # from it is not thread-safe.
+        boto_session = boto3.session.Session(region_name=region_name)
+        client = boto_session.client('cognito-idp')
         aws = AWSSRP(username=self._username, password=self._password, pool_id=pool_id, client_id=client_id, client=client)
 
         tokens = aws.authenticate_user()
@@ -58,12 +61,11 @@ class WaterGuru:
         refresh_token = tokens['AuthenticationResult']['RefreshToken']
         access_token = tokens['AuthenticationResult']['AccessToken']
 
-        u = Cognito(pool_id, client_id, id_token=id_token, refresh_token=refresh_token, access_token=access_token)
+        u = Cognito(pool_id, client_id, id_token=id_token, refresh_token=refresh_token, access_token=access_token, session=boto_session)
         user = u.get_user()
         userId = user._metadata['username']
 
-        boto3.setup_default_session(region_name = region_name)
-        identity_client = boto3.client('cognito-identity', region_name=region_name)
+        identity_client = boto_session.client('cognito-identity')
         identity_response = identity_client.get_id(IdentityPoolId=identity_pool_id)
         identity_id = identity_response['IdentityId']
 
