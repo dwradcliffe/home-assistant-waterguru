@@ -1,14 +1,27 @@
+import logging
 import re
 
+_LOGGER = logging.getLogger(__name__)
+
 # timeLeftText is free text from the API, e.g. "12 days left", "7 weeks left", "5 months left".
-_TIME_LEFT_RE = re.compile(r"^\s*(\d+)\s*(day|week|month)s?\b", re.IGNORECASE)
+_TIME_LEFT_RE = re.compile(r"^\s*(-?\d+)\s*(day|week|month)s?\b", re.IGNORECASE)
 _DAYS_PER_UNIT = {"day": 1, "week": 7, "month": 30}
+
+# timeLeftText values we've already warned about, so the log isn't flooded every update.
+_unrecognized_time_left_texts: set[str] = set()
 
 
 def _parse_days_remaining(text):
     """Convert timeLeftText to a number of days, or None if the format is not recognized."""
     match = _TIME_LEFT_RE.match(text) if isinstance(text, str) else None
     if match is None:
+        key = repr(text)
+        if key not in _unrecognized_time_left_texts:
+            _unrecognized_time_left_texts.add(key)
+            _LOGGER.warning(
+                "Unrecognized cassette timeLeftText %r; reporting days remaining as unknown",
+                text,
+            )
         return None
     return int(match.group(1)) * _DAYS_PER_UNIT[match.group(2).lower()]
 
@@ -20,6 +33,7 @@ class WaterGuruDevice:
         """Initialize the device."""
         self._data = waterBodyData
         self._sensors = dict[str, str]
+        self._cassette_time_left_text = None
         self._standard_sensors = {
             'temp': self._data.get('waterTemp', None),
             'rssi': self._data['pods'][0].get('rssiInfo', {}).get('rssi', None),
@@ -30,6 +44,7 @@ class WaterGuruDevice:
             if r['type'] == 'LAB':
                 self._standard_sensors['cassette'] = r['pctLeft']
                 if 'timeLeftText' in r:
+                    self._cassette_time_left_text = r['timeLeftText']
                     self._standard_sensors['cassette_days_remaining'] = _parse_days_remaining(r['timeLeftText'])
         self._measurements = {measurement['type']: measurement for measurement in self._data.get('measurements', [])}
 
@@ -62,6 +77,11 @@ class WaterGuruDevice:
     def sensors(self):
         """Return the sensors of the device."""
         return self._standard_sensors
+
+    @property
+    def cassette_time_left_text(self):
+        """Return the raw cassette time-left text from the API, e.g. "7 weeks left"."""
+        return self._cassette_time_left_text
 
     @property
     def measurements(self):

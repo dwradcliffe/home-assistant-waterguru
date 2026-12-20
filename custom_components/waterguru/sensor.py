@@ -212,6 +212,16 @@ class WaterGuruSensor(WaterGuruBaseSensor):
     def extra_state_attributes(self) -> dict[str, str] | None:
         """Return entity specific state attributes."""
 
+        if self._waterguru_key == "cassette_days_remaining":
+            # The days value is approximate (weeks x 7, months x 30), so expose
+            # the text the WaterGuru app shows alongside it.
+            if self._id not in self.coordinator.data:
+                return None
+            text = self.coordinator.data[self._id].cassette_time_left_text
+            if text is None:
+                return None
+            return {WaterGuruEntityAttributes.TIME_LEFT_TEXT: text}
+
         if self._waterguru_key in STANDARD_SENSORS:
             return None
 
