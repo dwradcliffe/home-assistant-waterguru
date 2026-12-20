@@ -12,3 +12,4 @@ class WaterGuruEntityAttributes(StrEnum):
     DESC = "description"
     STATUS_COLOR = "status_color"
     ADVICE = "advice"
+    TIME_LEFT_TEXT = "time_left_text"
