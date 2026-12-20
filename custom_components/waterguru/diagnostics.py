@@ -13,6 +13,7 @@ from .const import DOMAIN
 
 TO_REDACT = {
     "serial_number",
+    "podId",  # the pod's serial number
     "url",
     "waterBodyId",
     "userId",

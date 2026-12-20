@@ -32,6 +32,7 @@ async def test_diagnostics_redacts_sensitive_fields(
     pod = raw["pods"][0]["pod"]
     assert pod["ipAddr"] == REDACTED
     assert pod["wifiId"] == REDACTED
+    assert pod["podId"] == REDACTED
     # Non-sensitive data is kept
     assert pod["product"] == "SENSE S2"
     assert raw["name"] == "Backyard Pool"
