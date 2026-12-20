@@ -11,11 +11,11 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 
 from custom_components.waterguru.const import CASSETTE_ISSUE_PREFIX, DOMAIN
+from custom_components.waterguru.waterguru import WaterGuruApiError
 
 from .conftest import DEVICE_ID, POD_ID
 
@@ -101,7 +101,7 @@ async def test_confirm_reset_fails(
     mock_waterguru: MagicMock,
 ) -> None:
     """A failed reset aborts the flow with the error and keeps the issue."""
-    mock_waterguru.reset_cassette.side_effect = HomeAssistantError("boom")
+    mock_waterguru.reset_cassette.side_effect = WaterGuruApiError("boom")
 
     manager = repairs_flow_manager(hass)
     result = await _start_flow(hass)
@@ -111,7 +111,9 @@ async def test_confirm_reset_fails(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reset_failed"
-    assert result["description_placeholders"] == {"error": "boom"}
+    assert result["description_placeholders"] == {
+        "error": "Failed to reset cassette: boom"
+    }
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is not None
 
 

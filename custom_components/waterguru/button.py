@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import WaterGuruDataCoordinatorType
 from .const import DOMAIN
 from .entity import waterguru_device_info
-from .waterguru import WaterGuruDevice
+from .waterguru import WaterGuruApiError, WaterGuruDevice
 
 
 async def async_setup_entry(
@@ -83,7 +83,10 @@ class WaterGuruResetButton(ButtonEntity):
         # expects here -- distinct from device.device_id (waterBodyId), which is
         # used for entity unique_ids and repair issue_ids.
         api = self.coordinator.api
-        await self.hass.async_add_executor_job(api.reset_cassette, device_data.serial_number)
+        try:
+            await self.hass.async_add_executor_job(api.reset_cassette, device_data.serial_number)
+        except WaterGuruApiError as err:
+            raise HomeAssistantError(f"Failed to reset cassette: {err}") from err
 
         # Only clear the override after a successful reset, so a failed attempt
         # can be retried without needing to re-enable the switch.
@@ -128,4 +131,7 @@ class WaterGuruMeasureButton(ButtonEntity):
             raise HomeAssistantError("No podId found for this WaterBody. Cannot trigger measurement.")
 
         api = self.coordinator.api
-        await self.hass.async_add_executor_job(api.measure, device_data.serial_number)
+        try:
+            await self.hass.async_add_executor_job(api.measure, device_data.serial_number)
+        except WaterGuruApiError as err:
+            raise HomeAssistantError(f"Failed to trigger measurement: {err}") from err

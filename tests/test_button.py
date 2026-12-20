@@ -21,6 +21,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.waterguru.waterguru import WaterGuruApiError
+
 from .conftest import DEVICE_ID, POD_ID, entity_id_for
 
 
@@ -98,6 +100,16 @@ async def test_measure_button(
     """Pressing the measure button calls the API with the pod id."""
     await _press(hass, "manual_measurement")
     mock_waterguru.measure.assert_called_once_with(POD_ID)
+
+
+async def test_measure_button_api_error(
+    hass: HomeAssistant, init_integration: MockConfigEntry, mock_waterguru: MagicMock
+) -> None:
+    """API errors from a measurement are raised as HomeAssistantError."""
+    mock_waterguru.measure.side_effect = WaterGuruApiError("boom")
+
+    with pytest.raises(HomeAssistantError, match="Failed to trigger measurement: boom"):
+        await _press(hass, "manual_measurement")
 
 
 async def test_measure_button_device_missing(
@@ -180,9 +192,9 @@ async def test_reset_button_failure_keeps_override(
 ) -> None:
     """A failed reset leaves the override on so the user can retry."""
     await _set_override(hass, True)
-    mock_waterguru.reset_cassette.side_effect = HomeAssistantError("boom")
+    mock_waterguru.reset_cassette.side_effect = WaterGuruApiError("boom")
 
-    with pytest.raises(HomeAssistantError, match="boom"):
+    with pytest.raises(HomeAssistantError, match="Failed to reset cassette: boom"):
         await _press(hass, "replace_cassette")
 
     assert hass.states.get(_override_entity_id(hass)).state == STATE_ON
