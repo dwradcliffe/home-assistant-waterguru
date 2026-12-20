@@ -16,6 +16,7 @@ from homeassistant.const import (
     SIGNAL_STRENGTH_DECIBELS,
     EntityCategory,
     UnitOfTemperature,
+    UnitOfTime,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -56,7 +57,9 @@ STANDARD_SENSORS: dict[str, SensorEntityDescription] = {
         key="cassette_days_remaining",
         translation_key="cassette",
         name="Cassette Days Remaining",
+        device_class=SensorDeviceClass.DURATION,
         state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTime.DAYS,
         entity_category=EntityCategory.DIAGNOSTIC,
         suggested_display_precision=0,
         icon="mdi:cassette",
