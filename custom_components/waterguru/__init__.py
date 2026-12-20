@@ -85,7 +85,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                     session=async_get_clientsession(hass),
                 )
 
-    async def _update_method() -> dict[str, WaterGuru]:
+    async def _update_method() -> dict[str, WaterGuruDevice]:
         """Get the latest data from WaterGuru."""
         try:
             return await hass.async_add_executor_job(waterguru.get)
