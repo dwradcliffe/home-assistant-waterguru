@@ -25,5 +25,17 @@ The integration provides a button entity to request a manual water measurement. 
 4. Restart Home Assistant.
 5. Go to your integrations page and click `Add Integration` and look for `WaterGuru`.
 
+## Development
+
+Tests use [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component) and never touch the real WaterGuru API. Python 3.14 is required.
+
+```sh
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements_test.txt
+.venv/bin/pytest
+```
+
+Sample API data lives in `tests/fixtures/dashboard.json`.
+
 ## References
 The code to connect to WaterGuru is taken directly from https://github.com/bdwilson/waterguru-api and wrapped in a HA integration. Thanks also to https://community.home-assistant.io/t/water-guru-integration/291917

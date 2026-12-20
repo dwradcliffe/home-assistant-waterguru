@@ -1,0 +1,66 @@
+{
+  "waterBodies": [
+    {
+      "waterBodyId": "wb-1",
+      "userId": "user-1",
+      "name": "Backyard Pool",
+      "status": "YELLOW",
+      "waterTemp": 78.5,
+      "latestMeasureTime": "2026-12-19T14:30:00Z",
+      "addr1": "123 Main St",
+      "city": "Springfield",
+      "state": "CA",
+      "zip": "90000",
+      "imageUrl": "https://example.com/pool.jpg",
+      "pods": [
+        {
+          "pod": {
+            "podId": 12345,
+            "product": "SENSE S2",
+            "fwUpdateVersion": "2.1.0",
+            "ipAddr": "192.168.1.50",
+            "wifiId": "HomeWifi"
+          },
+          "rssiInfo": {"rssi": -62},
+          "refillables": [
+            {"type": "BATT", "pctLeft": 85},
+            {"type": "LAB", "pctLeft": 40, "timeLeftText": "7 weeks left"}
+          ]
+        }
+      ],
+      "measurements": [
+        {
+          "type": "FREE_CL",
+          "title": "Free Chlorine",
+          "floatValue": 1.2,
+          "intValue": null,
+          "status": "YELLOW",
+          "firstAlertCondition": "Low",
+          "measureTime": "2026-12-19T14:30:00Z",
+          "cfg": {"unit": "ppm", "decPlaces": 1, "desc": "Free chlorine sanitizes the water."},
+          "alerts": [
+            {"advice": {"action": {"summary": "Add 2 lbs of chlorine."}}}
+          ]
+        },
+        {
+          "type": "PH",
+          "title": "pH",
+          "floatValue": 7.4,
+          "status": "GREEN",
+          "measureTime": "2026-12-19T14:30:00Z",
+          "cfg": {"decPlaces": 1, "desc": "pH measures acidity."},
+          "alerts": []
+        },
+        {
+          "type": "SKIMMER_FLOW",
+          "title": "Skimmer Flow",
+          "floatValue": null,
+          "intValue": 30,
+          "status": "GREEN",
+          "measureTime": "2026-12-19T14:30:00Z",
+          "cfg": {"unit": "gpm", "decPlaces": 0}
+        }
+      ]
+    }
+  ]
+}

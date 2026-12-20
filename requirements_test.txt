@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component==0.13.375
+boto3
+pycognito
+requests_aws4auth
