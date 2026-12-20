@@ -15,7 +15,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import WaterGuruDataCoordinatorType
 from .const import DOMAIN
 from .entity import waterguru_device_info
-from .waterguru import WaterGuruApiError, WaterGuruDevice
+from .waterguru import WaterGuruApiError, WaterGuruAuthError, WaterGuruDevice
 
 
 async def async_setup_entry(
@@ -84,7 +84,10 @@ class WaterGuruResetButton(ButtonEntity):
         # used for entity unique_ids and repair issue_ids.
         api = self.coordinator.api
         try:
-            await self.hass.async_add_executor_job(api.reset_cassette, device_data.serial_number)
+            await api.reset_cassette(device_data.serial_number)
+        except WaterGuruAuthError as err:
+            self.coordinator.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(f"Failed to reset cassette: {err}") from err
         except WaterGuruApiError as err:
             raise HomeAssistantError(f"Failed to reset cassette: {err}") from err
 
@@ -132,6 +135,9 @@ class WaterGuruMeasureButton(ButtonEntity):
 
         api = self.coordinator.api
         try:
-            await self.hass.async_add_executor_job(api.measure, device_data.serial_number)
+            await api.measure(device_data.serial_number)
+        except WaterGuruAuthError as err:
+            self.coordinator.config_entry.async_start_reauth(self.hass)
+            raise HomeAssistantError(f"Failed to trigger measurement: {err}") from err
         except WaterGuruApiError as err:
             raise HomeAssistantError(f"Failed to trigger measurement: {err}") from err

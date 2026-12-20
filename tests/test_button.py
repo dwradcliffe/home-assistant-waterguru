@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.waterguru.waterguru import WaterGuruApiError
+from custom_components.waterguru.waterguru import WaterGuruApiError, WaterGuruAuthError
 
 from .conftest import DEVICE_ID, POD_ID, entity_id_for
 
@@ -111,6 +111,32 @@ async def test_measure_button_api_error(
     with pytest.raises(HomeAssistantError, match="Failed to trigger measurement: boom"):
         await _press(hass, "manual_measurement")
 
+
+
+@pytest.mark.parametrize(
+    ("button", "method"),
+    [("manual_measurement", "measure"), ("replace_cassette", "reset_cassette")],
+)
+async def test_button_auth_error_starts_reauth(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_waterguru: MagicMock,
+    dashboard: dict[str, Any],
+    button: str,
+    method: str,
+) -> None:
+    """A rejected password during a button press starts the reauth flow."""
+    _set_cassette(dashboard, 0, None)
+    await hass.data["waterguru"][init_integration.entry_id].async_refresh()
+    getattr(mock_waterguru, method).side_effect = WaterGuruAuthError("bad password")
+
+    with pytest.raises(HomeAssistantError, match="bad password"):
+        await _press(hass, button)
+    await hass.async_block_till_done()
+
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+    assert flows[0]["context"]["entry_id"] == init_integration.entry_id
 
 async def test_measure_button_device_missing(
     hass: HomeAssistant, init_integration: MockConfigEntry, mock_waterguru: MagicMock

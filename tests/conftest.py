@@ -7,7 +7,7 @@ import copy
 import json
 from pathlib import Path
 from typing import Any
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -85,7 +85,9 @@ def mock_waterguru(dashboard: dict[str, Any]) -> Generator[MagicMock]:
     can mutate `dashboard` and trigger a coordinator refresh to simulate new data.
     """
     client = MagicMock()
-    client.get.side_effect = lambda: build_devices(dashboard)
+    client.get = AsyncMock(side_effect=lambda: build_devices(dashboard))
+    client.reset_cassette = AsyncMock()
+    client.measure = AsyncMock()
     with (
         patch("custom_components.waterguru.WaterGuru", return_value=client),
         patch("custom_components.waterguru.config_flow.WaterGuru", return_value=client),

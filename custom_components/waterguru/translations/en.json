@@ -8,14 +8,23 @@
           "username": "Username",
           "password": "Password"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate WaterGuru",
+        "description": "WaterGuru rejected the password for {username}. Enter the current password.",
+        "data": {
+          "password": "Password"
+        }
       }
     },
     "error": {
+      "invalid_auth": "Invalid username or password",
       "cannot_connect": "Failed to connect",
       "unknown": "Unexpected Error"
     },
     "abort": {
-      "already_configured": "Account is already configured"
+      "already_configured": "Account is already configured",
+      "reauth_successful": "Reauthentication was successful"
     }
   },
   "issues": {

@@ -18,7 +18,7 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.waterguru import INTERVAL
 from custom_components.waterguru.const import CASSETTE_ISSUE_PREFIX, DOMAIN
-from custom_components.waterguru.waterguru import WaterGuruApiError
+from custom_components.waterguru.waterguru import WaterGuruApiError, WaterGuruAuthError
 
 from .conftest import DEVICE_ID, entity_id_for
 
@@ -66,6 +66,38 @@ async def test_setup_retry_on_api_error(
 
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
 
+
+
+async def test_setup_auth_error_starts_reauth(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_waterguru: MagicMock,
+) -> None:
+    """A rejected password during setup fails setup and asks to reauthenticate."""
+    mock_waterguru.get.side_effect = WaterGuruAuthError("bad password")
+    mock_config_entry.add_to_hass(hass)
+
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert mock_config_entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+
+
+async def test_update_auth_error_starts_reauth(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_waterguru: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """A rejected password while polling asks to reauthenticate."""
+    mock_waterguru.get.side_effect = WaterGuruAuthError("bad password")
+    await _refresh(hass, freezer)
+
+    flows = hass.config_entries.flow.async_progress()
+    assert [f["context"]["source"] for f in flows] == ["reauth"]
+    assert flows[0]["context"]["entry_id"] == init_integration.entry_id
 
 async def test_update_failure_marks_entities_unavailable(
     hass: HomeAssistant,
