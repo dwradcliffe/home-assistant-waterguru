@@ -9,6 +9,8 @@ import botocore.exceptions
 import pytest
 import requests
 
+from pycognito.exceptions import SoftwareTokenMFAChallengeException
+
 from custom_components.waterguru.waterguru import WaterGuru, WaterGuruApiError
 
 from .conftest import load_dashboard
@@ -49,7 +51,12 @@ def mock_aws() -> Generator[dict[str, MagicMock]]:
                 "SessionToken": "token",
             }
         }
-        yield {"srp": srp, "aws4auth": aws4auth}
+        yield {
+            "srp": srp,
+            "aws4auth": aws4auth,
+            "cognito": cognito,
+            "identity": identity,
+        }
 
 
 @pytest.fixture
@@ -61,6 +68,7 @@ def mock_request() -> Generator[MagicMock]:
 
 def test_get(client: WaterGuru, mock_aws, mock_request: MagicMock) -> None:
     """get() authenticates, calls the dashboard Lambda, and builds devices."""
+    mock_request.return_value.status_code = 200
     mock_request.return_value.json.return_value = load_dashboard()
 
     devices = client.get()
@@ -84,6 +92,93 @@ def test_get_auth_failure(client: WaterGuru, mock_aws, mock_request) -> None:
     with pytest.raises(WaterGuruApiError):
         client.get()
     mock_request.assert_not_called()
+
+
+def _client_error(operation: str) -> botocore.exceptions.ClientError:
+    return botocore.exceptions.ClientError(
+        {"Error": {"Code": "ResourceNotFoundException", "Message": "nope"}}, operation
+    )
+
+
+@pytest.mark.parametrize(
+    "break_auth",
+    [
+        lambda aws: setattr(
+            aws["cognito"].return_value.get_user, "side_effect", _client_error("GetUser")
+        ),
+        lambda aws: setattr(
+            aws["identity"].get_id, "side_effect", _client_error("GetId")
+        ),
+        lambda aws: setattr(
+            aws["identity"].get_credentials_for_identity,
+            "side_effect",
+            _client_error("GetCredentialsForIdentity"),
+        ),
+        lambda aws: setattr(
+            aws["identity"].get_id,
+            "side_effect",
+            botocore.exceptions.EndpointConnectionError(endpoint_url="https://x"),
+        ),
+        lambda aws: setattr(
+            aws["srp"].return_value.authenticate_user,
+            "side_effect",
+            SoftwareTokenMFAChallengeException("MFA", {}),
+        ),
+    ],
+    ids=["get_user", "get_id", "get_credentials", "no_network", "mfa"],
+)
+def test_auth_step_failure(client: WaterGuru, mock_aws, mock_request, break_auth) -> None:
+    """Errors from any authentication step are wrapped in WaterGuruApiError."""
+    break_auth(mock_aws)
+    with pytest.raises(WaterGuruApiError, match="Authentication failed"):
+        client.get()
+    mock_request.assert_not_called()
+
+
+@pytest.mark.parametrize("method", ["get", "reset_cassette", "measure"])
+def test_connection_error(client: WaterGuru, mock_aws, mock_request, method: str) -> None:
+    """Connection errors are wrapped in WaterGuruApiError."""
+    mock_request.side_effect = requests.exceptions.ConnectionError("refused")
+    args = () if method == "get" else ("12345",)
+    with pytest.raises(WaterGuruApiError, match="refused"):
+        getattr(client, method)(*args)
+
+
+def test_get_http_error(client: WaterGuru, mock_aws, mock_request: MagicMock) -> None:
+    """A non-2xx dashboard response raises WaterGuruApiError."""
+    mock_request.return_value.status_code = 500
+    mock_request.return_value.text = "Internal Server Error"
+    with pytest.raises(WaterGuruApiError, match="500 - Internal Server Error"):
+        client.get()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"errorMessage": "Task timed out", "errorType": "Runtime.ExitError"},
+        {"waterBodies": None},
+        ["not", "a", "dict"],
+    ],
+)
+def test_get_unexpected_payload(
+    client: WaterGuru, mock_aws, mock_request: MagicMock, payload
+) -> None:
+    """A Lambda error body or other unexpected payload raises WaterGuruApiError."""
+    mock_request.return_value.status_code = 200
+    mock_request.return_value.json.return_value = payload
+    with pytest.raises(WaterGuruApiError, match="Unexpected response"):
+        client.get()
+
+
+def test_get_invalid_json(client: WaterGuru, mock_aws, mock_request: MagicMock) -> None:
+    """A non-JSON body raises WaterGuruApiError."""
+    mock_request.return_value.status_code = 200
+    mock_request.return_value.text = "<html>"
+    mock_request.return_value.json.side_effect = requests.exceptions.JSONDecodeError(
+        "Expecting value", "<html>", 0
+    )
+    with pytest.raises(WaterGuruApiError, match="Invalid response"):
+        client.get()
 
 
 @pytest.mark.parametrize("method", ["get", "reset_cassette", "measure"])
