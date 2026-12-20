@@ -11,6 +11,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.components.repairs import repairs_flow_manager
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
 from homeassistant.setup import async_setup_component
 
@@ -92,6 +93,26 @@ async def test_confirm_button_missing(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "entity_not_found"
     mock_waterguru.reset_cassette.assert_not_called()
+
+
+async def test_confirm_reset_fails(
+    hass: HomeAssistant,
+    empty_cassette_entry: MockConfigEntry,
+    mock_waterguru: MagicMock,
+) -> None:
+    """A failed reset aborts the flow with the error and keeps the issue."""
+    mock_waterguru.reset_cassette.side_effect = HomeAssistantError("boom")
+
+    manager = repairs_flow_manager(hass)
+    result = await _start_flow(hass)
+    result = await manager.async_configure(result["flow_id"], {"next_step_id": "confirm"})
+    result = await manager.async_configure(result["flow_id"], {})
+    await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reset_failed"
+    assert result["description_placeholders"] == {"error": "boom"}
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_ID) is not None
 
 
 async def test_ignore(

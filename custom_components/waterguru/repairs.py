@@ -7,6 +7,7 @@ import voluptuous as vol
 from homeassistant import data_entry_flow
 from homeassistant.components.repairs import RepairsFlow
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
@@ -53,9 +54,16 @@ class CassetteEmptyRepairFlow(RepairsFlow):
             if button_entity_id is None:
                 return self.async_abort(reason="entity_not_found")
 
-            await self.hass.services.async_call(
-                "button", "press", {"entity_id": button_entity_id}
-            )
+            # Block so a failed reset is reported here instead of the flow
+            # claiming success while the error is only logged.
+            try:
+                await self.hass.services.async_call(
+                    "button", "press", {"entity_id": button_entity_id}, blocking=True
+                )
+            except HomeAssistantError as err:
+                return self.async_abort(
+                    reason="reset_failed", description_placeholders={"error": str(err)}
+                )
 
             return self.async_create_entry(title="", data={})
 

@@ -37,6 +37,7 @@
         },
         "abort": {
           "entity_not_found": "Could not find the reset button entity for this device.",
+          "reset_failed": "Failed to reset the cassette: {error}",
           "ignored": "The cassette issue has been ignored. You can still replace the cassette later via the Replace Cassette button."
         }
       }
