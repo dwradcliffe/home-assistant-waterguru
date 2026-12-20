@@ -81,6 +81,24 @@ def test_get(client: WaterGuru, mock_aws, mock_request: MagicMock) -> None:
     assert kwargs["auth"] is mock_aws["aws4auth"].return_value
 
 
+@pytest.mark.parametrize("pods", [[], None, "missing"])
+def test_get_skips_water_body_without_pod(
+    client: WaterGuru, mock_aws, mock_request: MagicMock, pods
+) -> None:
+    """Water bodies with no pod are skipped instead of failing the whole update."""
+    dashboard = load_dashboard()
+    no_pod = {"waterBodyId": "wb-2", "name": "Hot Tub", "status": "GREEN"}
+    if pods != "missing":
+        no_pod["pods"] = pods
+    dashboard["waterBodies"].append(no_pod)
+    mock_request.return_value.status_code = 200
+    mock_request.return_value.json.return_value = dashboard
+
+    devices = client.get()
+
+    assert list(devices) == ["wb-1"]
+
+
 def test_get_auth_failure(client: WaterGuru, mock_aws, mock_request) -> None:
     """Cognito errors are wrapped in WaterGuruApiError."""
     mock_aws["srp"].return_value.authenticate_user.side_effect = (

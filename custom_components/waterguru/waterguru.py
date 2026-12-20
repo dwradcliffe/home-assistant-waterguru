@@ -112,7 +112,15 @@ class WaterGuru:
         if not isinstance(data, dict) or not isinstance(data.get('waterBodies'), list):
             raise WaterGuruApiError(f"Unexpected response from WaterGuru API: {data}")
 
-        return {waterBodyData['waterBodyId']: WaterGuruDevice(waterBodyData) for waterBodyData in data['waterBodies']}
+        devices = {}
+        for waterBodyData in data['waterBodies']:
+            # A water body with no paired pod has no readings and nothing the
+            # buttons could act on, and WaterGuruDevice expects a pod.
+            if not waterBodyData.get('pods'):
+                _LOGGER.debug("Skipping water body %s with no pod", waterBodyData.get('name'))
+                continue
+            devices[waterBodyData['waterBodyId']] = WaterGuruDevice(waterBodyData)
+        return devices
 
     def reset_cassette(self, pod_id: str) -> None:
         """Reset the cassette percentage to 100% via AWS Lambda invocation."""
