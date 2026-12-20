@@ -334,4 +334,8 @@ class WaterGuruLastMeasurementSensor(WaterGuruBaseSensor):
         strTs = self.coordinator.data[self._id].last_measurement_time
         if strTs is None:
             return None
-        return dt_util.parse_datetime(strTs)
+        ts = dt_util.parse_datetime(strTs)
+        if ts is not None and ts.tzinfo is None:
+            # TIMESTAMP sensors reject naive datetimes; WaterGuru reports UTC.
+            ts = ts.replace(tzinfo=dt_util.UTC)
+        return ts

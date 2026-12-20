@@ -185,6 +185,19 @@ async def test_no_last_measurement(
     assert _state(hass, "last_measurement").state == STATE_UNKNOWN
 
 
+async def test_last_measurement_without_timezone(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_waterguru: MagicMock,
+    dashboard: dict[str, Any],
+) -> None:
+    """A latestMeasureTime with no timezone is treated as UTC."""
+    dashboard["waterBodies"][0]["latestMeasureTime"] = "2026-12-19T14:30:00"
+    await _setup(hass, mock_config_entry)
+
+    assert _state(hass, "last_measurement").state == "2026-12-19T14:30:00+00:00"
+
+
 async def test_measurement_disappears(
     hass: HomeAssistant,
     init_integration: MockConfigEntry,
